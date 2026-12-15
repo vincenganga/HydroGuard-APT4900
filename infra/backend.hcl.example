@@ -1,0 +1,2 @@
+# Copy to backend.hcl (git-ignored) and fill in the bucket printed by bootstrap.
+bucket = "hydroguard-tfstate-REPLACE_ME"

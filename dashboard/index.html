@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>HydroGuard - flood early warning</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#app">Skip to the dashboard</a>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <path d="M16 3c5 6.5 9 11.4 9 16a9 9 0 0 1-18 0c0-4.6 4-9.5 9-16z"></path>
+        <path class="wave" d="M9.5 20c2-1.6 4.4-1.6 6.5 0s4.5 1.6 6.5 0"></path>
+      </svg>
+      <div>
+        <h1>HydroGuard</h1>
+        <p class="sub">Flood early warning &middot; simulated monitoring point &middot; prototype</p>
+      </div>
+    </div>
+    <div id="session" class="session" hidden>
+      <span id="role" class="role-badge"></span>
+      <span id="updated" class="muted small" aria-live="polite"></span>
+      <button id="refresh" type="button" class="secondary">Refresh</button>
+      <button id="signout" type="button" class="secondary">Sign out</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div id="banner" class="banner" role="alert" hidden>
+      <span id="banner-text"></span>
+      <button id="banner-retry" type="button" class="secondary small-btn" hidden>Try again</button>
+    </div>
+
+    <section id="signin" class="card signin" aria-labelledby="signin-h" hidden>
+      <h2 id="signin-h">Staff sign-in</h2>
+      <p id="signin-msg">Sign in with your staff account to see the water level and alert history.</p>
+      <button id="signin-btn" type="button">Sign in</button>
+    </section>
+
+    <main id="app" tabindex="-1" hidden>
+      <section id="hero" class="hero state-loading" aria-labelledby="status" aria-busy="true">
+        <div class="hero-state">
+          <span id="status-icon" class="state-icon" aria-hidden="true">&hellip;</span>
+          <div>
+            <p class="eyebrow">Current status</p>
+            <h2 id="status" class="state-label">Loading</h2>
+            <p id="status-detail" class="state-detail">Fetching the latest reading&hellip;</p>
+          </div>
+        </div>
+        <dl class="metrics">
+          <div class="metric">
+            <dt>Water level</dt>
+            <dd id="level" class="metric-value">--</dd>
+            <dd id="margin" class="metric-note"></dd>
+          </div>
+          <div class="metric">
+            <dt>Danger threshold</dt>
+            <dd id="threshold" class="metric-value">--</dd>
+            <dd class="metric-note">alert at or above this level</dd>
+          </div>
+          <div class="metric">
+            <dt>Last reading</dt>
+            <dd id="age" class="metric-value metric-time">--</dd>
+            <dd id="level-time" class="metric-note"></dd>
+          </div>
+        </dl>
+        <p id="stale" class="stale-note" role="alert" hidden></p>
+      </section>
+
+      <div class="grid">
+        <section class="card chart-card" aria-labelledby="history-h">
+          <div class="card-head">
+            <h2 id="history-h">Water level, last 24 hours</h2>
+            <p id="chart-note" class="muted small"></p>
+          </div>
+          <div class="chart-box">
+            <svg id="chart" viewBox="0 0 720 320" role="img" tabindex="0"
+                 aria-label="Water level over the last 24 hours. Use the left and right arrow keys to step through the readings."></svg>
+            <p id="chart-tip" class="chart-tip" role="status" aria-live="polite" hidden></p>
+          </div>
+          <ul class="legend" aria-label="Chart legend">
+            <li><span class="key key-line" aria-hidden="true"></span>Water level (m)</li>
+            <li><span class="key key-thr" aria-hidden="true"></span>Danger threshold</li>
+            <li><span class="key key-zone" aria-hidden="true"></span>Danger zone (hatched)</li>
+            <li><span class="key key-breach" aria-hidden="true"></span>Reading at or above threshold (square)</li>
+          </ul>
+          <details>
+            <summary>Show readings as a table</summary>
+            <div class="scroll">
+              <table>
+                <caption class="sr-only">Readings in the last 24 hours, newest first</caption>
+                <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Level (m)</th></tr></thead>
+                <tbody id="readings-body"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+
+        <div class="side">
+          <section class="card" aria-labelledby="alerts-h">
+            <div class="card-head">
+              <h2 id="alerts-h">Alert history</h2>
+              <p class="muted small">Newest first &middot; counts only, never addresses</p>
+            </div>
+            <ul id="alerts-body" class="alert-list"></ul>
+            <p id="alerts-empty" class="empty" hidden>No alerts yet. An alert is sent when a reading reaches the danger threshold.</p>
+          </section>
+
+          <section id="threshold-panel" class="card" aria-labelledby="threshold-h" hidden>
+            <h2 id="threshold-h">Change the danger threshold</h2>
+            <p class="muted small">Responders only. Allowed range: <span id="bounds"></span>. The new value is used for the next reading.</p>
+            <div class="row">
+              <label for="threshold-input">New threshold (m)</label>
+              <div class="row-inline">
+                <input id="threshold-input" type="number" inputmode="decimal" step="0.01" aria-describedby="threshold-msg">
+                <button id="threshold-save" type="button">Save</button>
+              </div>
+            </div>
+            <p id="threshold-msg" class="muted small" role="status"></p>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="muted small">Prototype using simulated data. Not an official warning service. Times are UTC.</footer>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

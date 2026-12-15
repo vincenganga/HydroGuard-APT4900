@@ -1,0 +1,9 @@
+variable "project" { type = string }
+variable "location_id" { type = string }
+variable "sim_seed" { type = string }
+variable "schedule_enabled" { type = bool }
+variable "readings_arn" { type = string }
+variable "readings_name" { type = string }
+variable "package_path" { type = string }
+variable "package_hash" { type = string }
+variable "schedule_until" { type = string }

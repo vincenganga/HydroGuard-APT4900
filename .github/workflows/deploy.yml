@@ -1,0 +1,128 @@
+# MANUAL deploy (Actions tab > deploy > Run workflow, from main, type APPLY).
+# plan (read-only role) -> the saved plan is applied by the apply role in a job that needs approval.
+# Dashboard files are Terraform-managed objects and CloudFront caching is off (CachingDisabled,
+# all TTLs 0), so there is no upload step and no cache invalidation.
+name: deploy
+
+on:
+  #checkov:skip=CKV_GHA_7: the only input is the typed word APPLY that gates the run; it cannot change the plan, the code or any build output
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type APPLY to continue"
+        required: true
+
+concurrency:
+  group: terraform-apply
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TF_VERSION: "1.17.2"
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  plan:
+    name: plan (read-only role)
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'APPLY'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+      TF_VAR_sender_address: ${{ secrets.SENDER_ADDRESS }}
+      TF_VAR_notification_email: ${{ secrets.NOTIFICATION_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+          role-session-name: gha-deploy-plan
+          aws-region: af-south-1
+
+      - name: terraform init
+        run: terraform -chdir=infra init -input=false -lockfile=readonly -backend-config="bucket=${TF_STATE_BUCKET}"
+
+      - name: terraform plan (saved)
+        run: |
+          set -o pipefail
+          terraform -chdir=infra plan -input=false -lock=false -no-color -out=tfplan | tee plan.txt
+
+      - name: plan summary (read this before approving)
+        run: |
+          {
+            echo '### plan to be applied after approval'
+            echo '```'
+            tail -n 150 plan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The saved plan can contain the sender address and notification email, so keep it for one day only.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: infra/tfplan
+          retention-days: 1
+          if-no-files-found: error
+
+  apply:
+    name: apply (needs approval)
+    needs: plan
+    # Required reviewers on this environment are the manual-approval gate (GitHub plan permitting;
+    # see docs/CI_SETUP.md for the fallback). The apply role trusts exactly this environment.
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+      TF_VAR_sender_address: ${{ secrets.SENDER_ADDRESS }}
+      TF_VAR_notification_email: ${{ secrets.NOTIFICATION_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan
+          path: infra
+
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_APPLY_ROLE_ARN }}
+          role-session-name: gha-deploy-apply
+          aws-region: af-south-1
+
+      - name: show the OIDC subject (only if the AWS login failed)
+        if: failure() && steps.aws.outcome == 'failure'
+        run: |
+          token=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | python3 -c 'import sys,json; print(json.load(sys.stdin)["value"])')
+          python3 - "$token" <<'PY'
+          import base64, json, sys
+          part = sys.argv[1].split(".")[1]
+          part += "=" * (-len(part) % 4)
+          print("OIDC subject (sub claim):", json.loads(base64.urlsafe_b64decode(part))["sub"])
+          PY
+
+      - name: terraform init
+        run: terraform -chdir=infra init -input=false -lockfile=readonly -backend-config="bucket=${TF_STATE_BUCKET}"
+
+      # Applies exactly the plan that was shown. If the state changed since, Terraform refuses (stale plan).
+      - name: terraform apply (the saved plan only)
+        run: terraform -chdir=infra apply -input=false tfplan

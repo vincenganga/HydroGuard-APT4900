@@ -1,0 +1,33 @@
+# Environments and tooling
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+
+# Terraform
+.terraform/
+*.tfstate*
+*.tfvars
+backend.hcl
+*.tfplan
+# keep .terraform.lock.hcl committed
+
+# Build artefacts and documents that must stay out of the repo
+*.zip
+*.docx
+*.pdf
+
+# Contact data never goes in the repo
+recipients*
+subscribers*
+
+# Staff lists, generated credentials and any scratch CSV/TXT with real contacts
+staff*
+/*.csv
+*.local.*
+
+# Test-run output (latency timings, R-01 state): local evidence, not source
+results/
+zap-report/
+
+tfplan

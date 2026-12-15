@@ -1,0 +1,9 @@
+output "readings_name" { value = aws_dynamodb_table.readings.name }
+output "readings_arn" { value = aws_dynamodb_table.readings.arn }
+output "readings_stream_arn" { value = aws_dynamodb_table.readings.stream_arn }
+output "thresholds_name" { value = aws_dynamodb_table.thresholds.name }
+output "thresholds_arn" { value = aws_dynamodb_table.thresholds.arn }
+output "alerts_name" { value = aws_dynamodb_table.alerts.name }
+output "alerts_arn" { value = aws_dynamodb_table.alerts.arn }
+output "subscribers_name" { value = aws_dynamodb_table.subscribers.name }
+output "subscribers_arn" { value = aws_dynamodb_table.subscribers.arn }

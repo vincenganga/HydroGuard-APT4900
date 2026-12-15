@@ -1,0 +1,7 @@
+# Dev/test only. Lambdas use the boto3 that ships with the Python 3.13 runtime.
+boto3==1.44.13
+botocore==1.44.13
+pytest==9.2.0
+PyYAML==6.0.4
+moto[dynamodb,cognitoidp]==5.2.6
+python-hcl2==8.2.0

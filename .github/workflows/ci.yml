@@ -1,0 +1,117 @@
+# Manual runs only (public copy): format, validate, unit tests, Checkov, and a read-only plan.
+# This workflow NEVER applies anything. Applying is deploy.yml (manual, gated).
+# AWS access is OIDC only (no access keys). See docs/CI_SETUP.md and docs/CI_PERMISSIONS.md.
+name: ci
+
+# Public copy: manual only (Actions tab > ci > Run workflow), so the public repo shows no failing run.
+# The plan job is skipped on manual runs; it needs the OIDC role and secrets in docs/CI_SETUP.md.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TF_VERSION: "1.17.2"      # the version used locally
+  PYTHON_VERSION: "3.13"
+  CHECKOV_VERSION: "3.4.14" # pinned; the version the project was scanned with
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  checks:
+    name: format, validate, tests, checkov
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: terraform fmt -check
+        run: terraform fmt -check -recursive -diff
+
+      - name: terraform validate (no backend, no AWS)
+        run: |
+          for dir in bootstrap infra ci; do
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+          done
+
+      - name: unit tests
+        run: |
+          pip install -r requirements-dev.txt
+          PYTHONDONTWRITEBYTECODE=1 python -m pytest
+
+      - name: checkov (every skip is justified in the code and in docs/DEVIATIONS.md)
+        run: |
+          pip install "checkov==${CHECKOV_VERSION}"
+          checkov -d bootstrap -d infra -d ci --framework terraform --quiet --compact --skip-download
+          checkov -d .github --framework github_actions --quiet --compact --skip-download
+
+  plan:
+    name: terraform plan (read-only role)
+    needs: checks
+    # Fork pull requests get no secrets and no OIDC token, so skip them.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      id-token: write # request the OIDC token; this job only
+      contents: read
+    env:
+      TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+      TF_VAR_sender_address: ${{ secrets.SENDER_ADDRESS }}
+      TF_VAR_notification_email: ${{ secrets.NOTIFICATION_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - id: aws
+        name: assume the read-only plan role (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+          role-session-name: gha-plan
+          aws-region: af-south-1
+
+      - name: show the OIDC subject (only if the AWS login failed)
+        if: failure() && steps.aws.outcome == 'failure'
+        run: |
+          token=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | python3 -c 'import sys,json; print(json.load(sys.stdin)["value"])')
+          python3 - "$token" <<'PY'
+          import base64, json, sys
+          part = sys.argv[1].split(".")[1]
+          part += "=" * (-len(part) % 4)
+          print("OIDC subject (sub claim):", json.loads(base64.urlsafe_b64decode(part))["sub"])
+          PY
+
+      - name: terraform init
+        run: terraform -chdir=infra init -input=false -lockfile=readonly -backend-config="bucket=${TF_STATE_BUCKET}"
+
+      # -lock=false: a plan only reads, so the plan role needs no write access to the state bucket.
+      - name: terraform plan
+        run: |
+          set -o pipefail
+          terraform -chdir=infra plan -input=false -lock=false -no-color | tee plan.txt
+
+      - name: plan summary
+        if: always()
+        run: |
+          {
+            echo '### terraform plan (read-only role)'
+            echo '```'
+            tail -n 120 plan.txt 2>/dev/null || echo "no plan output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

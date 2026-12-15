@@ -1,0 +1,2 @@
+# Copy to backend.hcl (git-ignored). Same bucket as infra/, different state key (set in versions.tf).
+bucket = "hydroguard-tfstate-REPLACE_ME"
