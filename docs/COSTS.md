@@ -20,7 +20,17 @@ estimates below; anything unverified is marked.
 **Operating rules:** keep `schedule_enabled = false` except during tests;
 keep other DynamoDB tables out of this Region (shared 25-unit allowance);
 the 200 emails/day sandbox cap also limits how many breaches you can run in a day.
-## Measured so far (Increment 1, reported 2026-12-01)
+## Measured on 15 December 2026 (K-01, Billing console)
+December month to date **$0.01**, forecast **$0.04**, all of it Amazon SES (each of the 15 services listed rounds to USD 0.00 on its
+own; highest Region Africa (Cape Town) USD 0.01). No credits used. **NFR-08 ($0.00) is not met: $0.01, SES only (D-16).** K-02 passed:
+every service below its free allowance, highest DynamoDB read units 40% and write units 28%, CloudWatch alarms 10%
+(`docs/K_TESTS.md`, `docs/evidence/k02-20261215.txt`).
+
+**Charges not caused by HydroGuard** (the author's own Cost Explorer observation, approximate): leftover items from an earlier account
+setup, multi-Region KMS keys at about $1 per month each plus EC2-related charges, cost approximately $3 in October and $2.66 in November
+2026. They stopped on 27 November 2026, after they were removed and IAM Identity Center was rebuilt as single-Region with an AWS-owned key.
+
+## Measured earlier (Increment 1, reported 2026-12-01)
 December month-to-date **$0.00**, forecast **$0.04** (SES). 16 emails sent in 24 h. The old KMS and EC2
 leftover charges stopped on 27 Nov. NFR-08 / K-01 ($0.00) cannot be met because SES has no free tier;
 report the measured SES cost once billing data catches up.

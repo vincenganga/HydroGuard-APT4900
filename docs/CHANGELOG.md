@@ -101,3 +101,19 @@ hosted-UI prefix domain works in af-south-1.
 * Scripts: P-01/P-02, R-01, K-02, S-01 expired-token helper, CI policy simulator check.
 * Docs: SECURITY_REVIEW, CI_SETUP, CI_PERMISSIONS, K_TESTS.
 * 540 unit tests pass locally.
+
+## 2026-12-14 - Final integration run and demonstration checks
+
+* `test_dashboard_layer.py`: 18 of 18 on real AWS (F-07 now stale-aware, D-48).
+* `demo_trigger.sh`: breach → SES accepted 3 of 3 → dashboard DANGER and a new alert row. `demo_backend.sh`: 5 of 5 rows MATCH (D-47).
+* F-05: on 14 Dec the alert landed in Gmail Spam (D-25).
+
+## 2026-12-15 - Measured results and dashboard redesign
+
+* 00:02 EAT: 656 unit tests pass in the full private repository (603 in the public copy; the private-only export tooling tests are excluded).
+* About 08:00 EAT: dashboard redesign applied (only the three dashboard files in S3 changed; no API change). F-05: the alert arrived in the Inbox.
+* P-01 (about 08:20 EAT): 30 runs, median 2.606 s, p95 2.821 s, max 4.704 s: **Pass** (targets 5 s and 10 s). `docs/evidence/p01-20261215T052028Z.json`.
+* K-01 (Billing console): month to date $0.01, forecast $0.04, SES only: **not met** (NFR-08, D-16). K-02: **Pass** (DynamoDB 40% read, 28% write; CloudWatch alarms 10%).
+* Security evidence S-02 to S-06 collected (`docs/evidence/security-evidence-20261215.txt`); S-01 real expired token refused with 401.
+* Not run: R-01, P-02, P-03, S-07, S-08, U-01, C-01; CI roles and workflows not applied (NFR-14 not shown).
+

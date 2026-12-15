@@ -57,17 +57,35 @@ Increments 1 to 3. Status as of 14 December 2026.
 | Responder and viewer UI | Pass (by hand) | viewer has no threshold control; 400, 0, 0.3, 4.123 rejected on the page; 4.00 stored with `changed_by` = Cognito sub |
 | Hosted-UI prefix domain in af-south-1 | Works | was unverified |
 
-## Increment 3 (stage A applied 2026-12-09, verified 2026-12-14; CI not applied; P-01, P-02, R-01, K-01, S-08 not run)
+## Increment 3 (stage A applied 2026-12-09, verified 2026-12-14; P-01, K-01, K-02 and security evidence 2026-12-15; CI not applied; R-01, P-02, P-03, S-07, S-08, U-01, C-01 not run)
 | Req | Code / script | Terraform / workflow | Tests |
 |---|---|---|---|
 | NFR-14 (CI uses OIDC, no long-lived keys) | `.github/workflows/ci.yml`, `deploy.yml` | `ci/` (OIDC provider, `gha-hydroguard-plan`, `gha-hydroguard-apply`) | Unit `test_workflows`, `test_ci_permissions`; real: first PR and a deploy, not run: CI not applied |
-| NFR-15 (Terraform + Checkov on every PR) | `scripts/checkov_reasons.py` | Checkov job in `ci.yml`; skips next to each resource | Unit `test_checkov_skips`; Checkov 3.4.14: 0 failed locally |
+| NFR-15 (Terraform + Checkov on every PR) | `scripts/checkov_reasons.py` | Checkov job in `ci.yml`; skips next to each resource | Unit `test_checkov_skips`; Checkov 3.4.14: 0 failed in the build assistant's sandbox; **S-07 not run by the author** |
 | NFR-10 (least privilege) | - | `ci/policies.tf` | Unit `test_ci_permissions` (about 150 allow/deny cases), `scripts/verify_ci_policies.py` (AWS policy simulator) |
-| S-02, S-04, S-05, S-06 | - | - | `docs/SECURITY_REVIEW.md` evidence commands |
+| S-02, S-04, S-05, S-06 | - | - | `docs/SECURITY_REVIEW.md` evidence commands; real (2026-12-15, `docs/evidence/security-evidence-20261215.txt`): S-02 Pass, S-04 partly verified, S-05 Pass, S-06 partly verified |
 | S-07 (Checkov on every PR) | - | `ci.yml` `checks` job | real: first PR (not run: CI not applied) |
 | S-08 (ZAP) | - | - | Planned, not run |
-| NFR-01 / P-01, NFR-02 / P-02 | `scripts/_p_latency.py` (reads the `alert_latency` lines) | - | Unit `test_p_latency`; real: not run |
+| NFR-01 / P-01, NFR-02 / P-02 | `scripts/_p_latency.py` (reads the `alert_latency` lines) | - | Unit `test_p_latency`; real: **P-01 Pass** 2026-12-15, 30 runs, median 2.606 s, p95 2.821 s, max 4.704 s (`docs/evidence/p01-20261215T052028Z.json`); P-02 not run |
 | NFR-04 / R-01 | `scripts/_r01.py`; `SCHEDULE_UNTIL` in `ingestion/handler.py` | `schedule_until` variable (applied 9 Dec) | Unit `test_r01`, `test_ingestion_handler`; real: 72-hour run, not run |
-| NFR-08, NFR-09 / K-01, K-02 | `scripts/_k_checks.py`; `docs/K_TESTS.md` | - | Unit `test_k_checks_and_ci_verify`; real: Billing console + script, not run |
-| S-01 (expired token) | `scripts/_s01_token.py` | - | Unit `test_s01_token`; real: `save`, wait 61 minutes, `check` |
+| NFR-08, NFR-09 / K-01, K-02 | `scripts/_k_checks.py`; `docs/K_TESTS.md` | - | Unit `test_k_checks_and_ci_verify`; real 2026-12-15: **K-01 not met** ($0.01 month to date, SES only; NFR-08 not met, D-16); **K-02 Pass** (DynamoDB read units 40%, write units 28%, CloudWatch alarms 10%, all others below 10%; `docs/evidence/k02-20261215.txt`) |
+| S-01 (expired token) | `scripts/_s01_token.py` | - | Unit `test_s01_token`; real: token saved 2026-12-14, refused with 401 on 2026-12-15 (**Pass**) |
 | FR-11 stale data (D-37), 24-hour window (D-38) | `api/handler.py`, `dashboard/app.js` | `stale_after_minutes`, `STALE_AFTER_MINUTES` | Unit `test_api_handler`, `test_dashboard`; Int `test_stale_status_*`, `test_the_24_hour_window_*`; real: 18 of 18 in `test_dashboard_layer.py` (14 Dec) |
+
+## Results against the pre-set criteria (same as the report, Table 5.13)
+
+| Test | Status | Test | Status | Test | Status |
+|---|---|---|---|---|---|
+| F-01 | Pass | P-01 | Pass | S-01 | Pass |
+| F-02 | Pass | P-02 | Not run | S-02 | Pass |
+| F-03 | Pass | P-03 | Not run | S-03 | Pass |
+| F-04 | Pass | R-01 | Not run | S-04 | Partly verified |
+| F-05 | Pass | R-02 | Pass | S-05 | Pass |
+| F-06 | Pass | U-01 | Not run | S-06 | Partly verified |
+| F-07 | Pass | C-01 | Not run | S-07 | Not run |
+| F-08 | Pass | K-01 | Not met ($0.01, SES) | S-08 | Not run |
+| F-09 | Pass | K-02 | Pass | | |
+
+16 passed, 2 partly verified, 1 not met, 7 not run. Requirements (report Table 5.16): FR-01 to FR-14 met. NFR: 7 met (NFR-01, -05, -09, -10,
+-11, -13, -17), 2 partly met (NFR-12, NFR-15), 1 not met (NFR-08: $0.01, SES only, D-16), 6 not tested (NFR-02, -03, -04, -06, -07, -16),
+1 not shown (NFR-14: CI not applied).

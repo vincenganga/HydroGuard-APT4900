@@ -13,9 +13,10 @@ warnings from the Kenya Meteorological Department.
 
 | | |
 |---|---|
-| Status | Core pipeline and dashboard layer **built, deployed and tested on real AWS**. CI/CD workflows are written but not yet activated. |
-| Tests | 589 unit tests (`scripts/run_tests.sh`), 25 integration tests against the deployed stack |
-| Cost | $0.00 for everything except email: SES has no free tier (about $0.16 per 1,000 emails). See [Cost](#cost) |
+| Status | Core pipeline and dashboard layer **built, deployed and tested on real AWS**. CI/CD workflows are written but not yet activated (NFR-14 not shown). |
+| Results | 16 of 26 tests passed, 2 partly verified, 1 not met (K-01: $0.01, SES only), 7 not run (R-01, P-02, P-03, U-01, C-01, S-07, S-08). P-01: median 2.606 s, p95 2.821 s (targets 5 s and 10 s). K-02: all services below their free allowances (DynamoDB 40% read, 28% write; CloudWatch alarms 10%). See `docs/TRACEABILITY.md` |
+| Tests | The full private repository has 656 unit tests, which all passed on 15 December 2026; the public copy has 603, because the 53 tests of the private-only export tooling are excluded. 25 integration tests against the deployed stack (7 pipeline, 18 dashboard layer) |
+| Cost | $0.01 in December 2026 (to 15 December), all Amazon SES email: SES has no free tier (about $0.16 per 1,000 emails), so the $0.00 target (NFR-08) is not met. See [Cost](#cost) |
 
 ---
 
@@ -180,7 +181,7 @@ example IAM Identity Center with `aws sso login`), never long-lived access keys.
 ```bash
 python3.13 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-scripts/run_tests.sh                     # expect: 589 passed
+scripts/run_tests.sh                     # expect: 656 passed in the private repository, 603 in the public copy
 ```
 
 ### 2. Sign in
@@ -239,11 +240,13 @@ Neither script changes infrastructure or the schedule; both print counts only, n
 
 | Kind | Command | What it covers |
 |---|---|---|
-| Unit (offline) | `scripts/run_tests.sh` | 589 tests: logic, IAM scoping read from the Terraform, the dashboard (in Node), the scripts, that no contact can reach a log, record or API response |
+| Unit (offline) | `scripts/run_tests.sh` | 656 tests in the private repository, 603 in the public copy: logic, IAM scoping read from the Terraform, the dashboard (in Node), the scripts, that no contact can reach a log, record or API response |
 | Integration (real AWS, sends real sandbox emails) | `HYDROGUARD_INTEGRATION=1 pytest tests/integration -v -s` | the project report's tests F-02 to F-09, R-02, S-01, S-03 |
 | Measured tests | `scripts/p_latency.sh p01\|p02`, `scripts/r01_run.sh`, `scripts/k_checks.sh`, `scripts/s01_token.sh` | alert latency, the 72-hour reliability run, free-tier usage, expired tokens |
 
-Results so far are recorded in `docs/TRACEABILITY.md` (requirement to code to test) and `docs/CHANGELOG.md`.
+The full private repository has 656 unit tests, which all passed on 15 December 2026; the public copy has 603, because the 53 tests of the private-only export tooling are excluded.
+
+Results are recorded in `docs/TRACEABILITY.md` (requirement to code to test, and the results table), `docs/CHANGELOG.md` and the scrubbed evidence files in `docs/evidence/` (P-01 timings, K-02 result, security evidence; the account ID is replaced by 111111111111). Not run: R-01, P-02, P-03, U-01, C-01, S-07, S-08.
 
 ## Security
 - One least-privilege IAM role per Lambda. Only the evaluation function can read subscribers or send email.
@@ -258,8 +261,8 @@ The design target was **$0.00 a month**. Lambda, DynamoDB (provisioned, 17 of th
 this project's volume.
 
 **The exception is email.** Amazon SES no longer has a free tier for new accounts: about **$0.16 per 1,000 emails** on the
-Essentials plan. A test month of a few hundred emails costs a few cents. The measured bill in December 2026 was $0.00 month to
-date with a $0.04 forecast. Other small items whose Cape Town prices could not be confirmed (API Gateway calls, S3 requests) are
+Essentials plan. A test month of a few hundred emails costs a few cents. The measured bill on 15 December 2026 was **$0.01 month to
+date, all SES**, with a $0.04 forecast (K-01), so the $0.00 target (NFR-08) is not met (D-16). Other small items whose Cape Town prices could not be confirmed (API Gateway calls, S3 requests) are
 fractions of a cent at this volume.
 
 Cost guards: an AWS Budgets monthly budget of $0.01 (any charge triggers it) and a CloudWatch estimated-charges alarm at $1, both with email. Keep the schedule off when not

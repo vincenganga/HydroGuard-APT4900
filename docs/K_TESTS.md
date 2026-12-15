@@ -26,3 +26,16 @@ SES 24-hour count, and API Gateway calls (shown for information, its free tier f
 `DescribeTable`, Lambda `GetFunctionConfiguration`, CloudWatch `GetMetricStatistics` and `DescribeAlarms`, Logs `DescribeLogGroups`, SES `GetSendQuota`.
 (CloudWatch's free allowance for those API requests is 1,000,000 a month by my reading of its free tier; unverified, and the script makes about a dozen calls.)
 Expected: every row `ok`, exit code 0.
+
+## Results (15 December 2026)
+
+**K-01: not met.** Billing console: December month to date $0.01, forecast $0.04; credits $0.00 and none active; the strict budget
+`hydroguard-monthly-strict` ($0.01) and the zero-spend budget ($1.00) show OK/Healthy; Billing home warns that the strict budget is
+forecast to exceed $0.01 (expected: SES is billed). Bills, December 2026 (refreshed 15 December 2026, 09:28): estimated grand total
+USD 0.01, highest service Amazon SES (rounds to USD 0.00), highest Region Africa (Cape Town) USD 0.01, 15 services listed, each rounding
+to USD 0.00, status Pending. The CloudWatch billing alarm was not checked. NFR-08's $0.00 target is therefore not met: $0.01, all SES (D-16).
+
+**K-02: pass.** Lambda requests 289 of 1,000,000; Lambda GB-seconds 29.56 of 400,000; DynamoDB read units 10 of 25 (40%); write units 7 of
+25 (28%); CloudFront requests 116 of 10,000,000; CloudWatch alarms 1 of 10 (10%); Logs 0.0 of 5 GB; SES 6 of 200 per 24 hours (sandbox
+quota); API Gateway 336 calls (free-tier allowance not verified). Recorded in `docs/evidence/k02-20261215.txt`.
+

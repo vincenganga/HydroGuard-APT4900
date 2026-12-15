@@ -84,3 +84,20 @@ aws dynamodb describe-table --table-name hydroguard-subscribers --query 'Table.[
 aws lambda get-function-configuration --function-name hydroguard-evaluation --query 'Environment.Variables|keys(@)'                                       # names only, not values
 git log -p -S AKIA --all | head ; git grep -nI -e "AKIA" -e "aws_secret" || echo "no access keys in the repository"                                         # S-06
 ```
+
+## Results (evidence run 15 December 2026; same as the report, Table 5.12)
+
+| Test | Result | Evidence |
+|---|---|---|
+| S-01 | Pass | Integration tests (14 Dec 2026): 401 for missing, malformed and forged-expired tokens on four read paths, 403 for a viewer's `PUT`, user without a group refused, CORS pinned, no contact in any response. A real token saved on 14 Dec was refused with 401 on 15 Dec |
+| S-02 | Pass (two documented wildcards, D-19, D-23) | Ingestion: `PutItem` on readings only. API: `Query` on readings and alerts, `GetItem`/`UpdateItem` on thresholds, no subscribers or SES. Evaluation: stream read, `ListStreams` on `*`, `GetItem` on thresholds, `PutItem`/`GetItem` on alerts, `Query` on subscribers, `ses:SendEmail` on `identity/*` with a `ses:FromAddress` condition |
+| S-03 | Pass | Integration tests (14 Dec 2026); CLI: all four Block Public Access flags true |
+| S-04 | Partly verified | S3 `AES256` (SSE-S3); DynamoDB default AWS-owned key set by Terraform, console evidence not captured |
+| S-05 | Pass | Stage 5 requests/s, burst 10; `PUT /threshold` 1/s, burst 2 |
+| S-06 | Partly verified | No match for `(AKIA|ASIA)[A-Z0-9]{16}` in any of the 17 commits; OIDC sign-in not shown (CI not applied, no workflow logs) |
+| S-07 | Not run | Checkov is configured in `ci.yml`, which was not activated; not run by the author |
+| S-08 | Not run | ZAP baseline scan planned, not run |
+
+The CLI evidence is in `docs/evidence/security-evidence-20261215.txt` (account ID replaced by 111111111111). Open item: the test
+sign-in flow (`enable_test_auth_flow`) stays enabled for the demonstration and is to be switched off after submission (section 6).
+

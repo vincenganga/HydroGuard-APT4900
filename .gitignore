@@ -29,5 +29,3 @@ staff*
 # Test-run output (latency timings, R-01 state): local evidence, not source
 results/
 zap-report/
-
-tfplan

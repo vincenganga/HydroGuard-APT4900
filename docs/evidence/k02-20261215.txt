@@ -1,0 +1,16 @@
+K-02: usage against the free allowances, 15 December 2026
+(transcribed by the author from the output of scripts/k_checks.sh on 15 December 2026;
+ the script uses only free read-only AWS calls; no account identifier, address or host appears)
+
+service / measure                 used        allowance                         share
+Lambda requests                   289         1,000,000                         below 1%
+Lambda compute (GB-seconds)       29.56       400,000                           below 1%
+DynamoDB read capacity units      10          25 (provisioned, always free)     40%
+DynamoDB write capacity units     7           25 (provisioned, always free)     28%
+CloudFront requests               116         10,000,000                        below 1%
+CloudWatch alarms                 1           10                                10%
+CloudWatch Logs storage (GB)      0.0         5                                 below 1%
+SES emails in the last 24 hours   6           200 (sandbox quota)               3% of the quota
+API Gateway calls                 336         free-tier allowance not verified  not computed
+
+Result: PASS (every service below 100% of its allowance)
