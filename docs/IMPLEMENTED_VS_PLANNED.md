@@ -28,9 +28,9 @@ Not run: R-01, P-02, P-03, S-07, S-08, U-01, C-01 (and NFR-02, NFR-03, NFR-04, N
 | CAP feed, multi-point, real IoT input, alert cool-down | Out of scope | Section 1.6 |
 | Verified sending domain (Easy DKIM, custom MAIL FROM) so alert emails are authenticated and stop landing in spam (D-25) | **Planned, not built** | needs a domain; a single-address identity cannot be DKIM-aligned |
 | Dashboard load test (P-03), ZAP baseline (S-08), CI/CD with OIDC + Checkov | P-03 and S-08 **not run**; CI/CD **built, not applied** | |
-| Stale-data indicator on the dashboard (D-37) | **Applied 9 Dec; verified on real AWS 14 Dec** | passive: shows only when someone looks; `test_dashboard_layer.py` 18 of 18 |
+| Stale-data indicator on the dashboard (D-37) | **Applied 9 Dec; verified on real AWS 14 Dec (again 15 Dec)** | passive: shows only when someone looks; `test_dashboard_layer.py` 18 of 18 (14 and 15 Dec) |
 | **Active alarm when no reading arrives** (health monitoring) | **Design only** | would need a CloudWatch alarm on a missing-data metric plus a notification path |
-| Real 24-hour chart window (D-38) | **Applied 9 Dec; verified on real AWS 14 Dec** | `test_dashboard_layer.py` 18 of 18 |
+| Real 24-hour chart window (D-38) | **Applied 9 Dec; verified on real AWS 14 Dec (again 15 Dec)** | `test_dashboard_layer.py` 18 of 18 (14 and 15 Dec) |
 | GitHub Actions with OIDC, Checkov, manual gated deploy (D-41, D-42) | **Built (Inc 3), not applied** | needs the `ci/` stack applied by hand and GitHub settings (CI_SETUP.md) |
 | P-01, P-02, R-01, K-02 scripts; S-01 expired-token helper | **P-01, K-02 and the S-01 expired-token check run on real AWS 15 Dec (Pass); P-02 and R-01 not run** | P/R/K results are measured on real AWS; R-01's `schedule_until` backstop applied 9 Dec |
 | ZAP baseline scan (S-08) | **Planned, not run** | |

@@ -89,3 +89,6 @@ Increments 1 to 3. Status as of 14 December 2026.
 16 passed, 2 partly verified, 1 not met, 7 not run. Requirements (report Table 5.16): FR-01 to FR-14 met. NFR: 7 met (NFR-01, -05, -09, -10,
 -11, -13, -17), 2 partly met (NFR-12, NFR-15), 1 not met (NFR-08: $0.01, SES only, D-16), 6 not tested (NFR-02, -03, -04, -06, -07, -16),
 1 not shown (NFR-14: CI not applied).
+
+Last full integration run: 15 December 2026, about 16:08 EAT: 25 collected, 24 passed, 1 skipped (F-01, needs the schedule on for an
+hour; passed 1 December), in 105.81 s. F-07 passed again, within the 18 dashboard-layer tests.

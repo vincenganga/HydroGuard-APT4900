@@ -98,6 +98,7 @@ git log -p -S AKIA --all | head ; git grep -nI -e "AKIA" -e "aws_secret" || echo
 | S-07 | Not run | Checkov is configured in `ci.yml`, which was not activated; not run by the author |
 | S-08 | Not run | ZAP baseline scan planned, not run |
 
-The CLI evidence is in `docs/evidence/security-evidence-20261215.txt` (account ID replaced by 111111111111). Open item: the test
+The CLI evidence is in `docs/evidence/security-evidence-20261215.txt` (account ID replaced by 111111111111; in the public copy the raw
+output of the two S-06 keyword searches is replaced by a four-line note, because it listed the private export tooling). Open item: the test
 sign-in flow (`enable_test_auth_flow`) stays enabled for the demonstration and is to be switched off after submission (section 6).
 

@@ -15,7 +15,7 @@ warnings from the Kenya Meteorological Department.
 |---|---|
 | Status | Core pipeline and dashboard layer **built, deployed and tested on real AWS**. CI/CD workflows are written but not yet activated (NFR-14 not shown). |
 | Results | 16 of 26 tests passed, 2 partly verified, 1 not met (K-01: $0.01, SES only), 7 not run (R-01, P-02, P-03, U-01, C-01, S-07, S-08). P-01: median 2.606 s, p95 2.821 s (targets 5 s and 10 s). K-02: all services below their free allowances (DynamoDB 40% read, 28% write; CloudWatch alarms 10%). See `docs/TRACEABILITY.md` |
-| Tests | The full private repository has 656 unit tests, which all passed on 15 December 2026; the public copy has 603, because the 53 tests of the private-only export tooling are excluded. 25 integration tests against the deployed stack (7 pipeline, 18 dashboard layer) |
+| Tests | The full private repository has 656 unit tests, which all passed on 15 December 2026; the public copy has 603, because the 53 tests of the private-only export tooling are excluded. 25 integration tests against the deployed stack (7 pipeline, 18 dashboard layer); last full run 15 December 2026: 24 passed, 1 skipped (F-01, which needs the schedule on for an hour; it passed on 1 December), in 105.81 s |
 | Cost | $0.01 in December 2026 (to 15 December), all Amazon SES email: SES has no free tier (about $0.16 per 1,000 emails), so the $0.00 target (NFR-08) is not met. See [Cost](#cost) |
 
 ---
@@ -244,7 +244,9 @@ Neither script changes infrastructure or the schedule; both print counts only, n
 | Integration (real AWS, sends real sandbox emails) | `HYDROGUARD_INTEGRATION=1 pytest tests/integration -v -s` | the project report's tests F-02 to F-09, R-02, S-01, S-03 |
 | Measured tests | `scripts/p_latency.sh p01\|p02`, `scripts/r01_run.sh`, `scripts/k_checks.sh`, `scripts/s01_token.sh` | alert latency, the 72-hour reliability run, free-tier usage, expired tokens |
 
-The full private repository has 656 unit tests, which all passed on 15 December 2026; the public copy has 603, because the 53 tests of the private-only export tooling are excluded.
+The full private repository has 656 unit tests, which all passed on 15 December 2026; the public copy has 603, because the 53 tests of the private-only export tooling are excluded. The suite passed again that day at about 16:04 (18.73 s) and 18:21 (15.83 s) East Africa Time. The integration suite
+(`HYDROGUARD_INTEGRATION=1 pytest tests/integration -v -s`) last ran on 15 December 2026 at about 16:08: 25 collected, 24 passed,
+1 skipped (F-01), in 105.81 s.
 
 Results are recorded in `docs/TRACEABILITY.md` (requirement to code to test, and the results table), `docs/CHANGELOG.md` and the scrubbed evidence files in `docs/evidence/` (P-01 timings, K-02 result, security evidence; the account ID is replaced by 111111111111). Not run: R-01, P-02, P-03, U-01, C-01, S-07, S-08.
 

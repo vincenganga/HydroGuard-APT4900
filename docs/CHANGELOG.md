@@ -115,5 +115,12 @@ hosted-UI prefix domain works in af-south-1.
 * P-01 (about 08:20 EAT): 30 runs, median 2.606 s, p95 2.821 s, max 4.704 s: **Pass** (targets 5 s and 10 s). `docs/evidence/p01-20261215T052028Z.json`.
 * K-01 (Billing console): month to date $0.01, forecast $0.04, SES only: **not met** (NFR-08, D-16). K-02: **Pass** (DynamoDB 40% read, 28% write; CloudWatch alarms 10%).
 * Security evidence S-02 to S-06 collected (`docs/evidence/security-evidence-20261215.txt`); S-01 real expired token refused with 401.
+* About 16:04 and 18:21 EAT: 656 unit tests pass again (18.73 s and 15.83 s).
+* About 16:08 EAT: integration suite (`HYDROGUARD_INTEGRATION=1 pytest tests/integration -v -s`): 25 collected, 24 passed, 1 skipped,
+  in 105.81 s. All 18 dashboard-layer tests (F-07 included) and 6 pipeline tests pass; F-01 is skipped because it needs the schedule on
+  for a full hour (its result is the one of 1 Dec).
+* Public copy: `docs/evidence/` added (P-01 timings, K-02 result, security evidence). In the public security evidence file the raw output
+  of the two S-06 keyword searches (`git log -p -S AKIA`, `git grep AKIA`) is replaced by a four-line note, because it listed the private
+  export tooling; the S-06 result is unchanged.
 * Not run: R-01, P-02, P-03, S-07, S-08, U-01, C-01; CI roles and workflows not applied (NFR-14 not shown).
 
